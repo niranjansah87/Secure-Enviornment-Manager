@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 RUN corepack enable pnpm
 
 # ── dependency layer ──────────────────────────────────────────────────────────
@@ -22,7 +22,7 @@ ENV NODE_ENV=production
 RUN pnpm --filter frontend build
 
 # ── runtime ───────────────────────────────────────────────────────────────────
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

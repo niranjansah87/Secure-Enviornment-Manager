@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 RUN corepack enable pnpm
 
 # ── dependency layer (cache-friendly) ────────────────────────────────────────
@@ -33,7 +33,7 @@ COPY --from=builder /app ./
 RUN pnpm deploy --filter @sem/api --prod /deploy
 
 # ── runtime ───────────────────────────────────────────────────────────────────
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 RUN addgroup -S sem && adduser -S sem -G sem
 WORKDIR /app
 
