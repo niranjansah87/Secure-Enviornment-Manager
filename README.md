@@ -22,6 +22,7 @@
   <a href="#-visual-tour">Visual Tour</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-quickstart">Quickstart</a> •
+  <a href="./docs/INTEGRATION_GUIDE.md">Integration Guide</a> •
   <a href="#-cli-usage">CLI</a> •
   <a href="#-sdk-integration">SDK</a> •
   <a href="#-security-model">Security Model</a> •
@@ -304,34 +305,94 @@ sem run --namespace default --environment production -- npm start
 
 ## 📦 SDK Integration
 
-Integrate SEM directly into your Node.js or TypeScript application using `@sem/sdk`:
+Integrate SEM directly into your Node.js or TypeScript application using `@sem/sdk` (pass your project & environment UUIDs):
 
 ```bash
-pnpm add @sem/sdk
+# Build & install from local workspace
+pnpm --filter @sem/sdk build
+pnpm add /path/to/Secure-Enviornment-Manager/packages/sdk
 ```
 
 ```typescript
 import { SemClient } from '@sem/sdk';
 
-// Initialize with an API key or credentials
+// Initialize with an API key or username + password
 const client = new SemClient({
   baseUrl: 'http://localhost:3001',
   apiKey: process.env.SEM_API_KEY, // format: sem_<id>_<secret>
 });
 
+const PROJECT_ID = 'your-project-uuid';
+const ENV_ID = 'your-environment-uuid';
+
 // Fetch a decrypted secret value
-const dbUrl = await client.getSecret('my-project', 'production', 'DATABASE_URL');
+const dbUrl = await client.getSecret(PROJECT_ID, ENV_ID, 'DATABASE_URL');
 console.log('Connected to:', dbUrl.value);
 
 // Upsert a secret with metadata
-await client.upsertSecret('my-project', 'production', 'REDIS_PORT', {
+await client.upsertSecret(PROJECT_ID, ENV_ID, 'REDIS_PORT', {
   value: '6379',
-  comment: 'Primary cache cluster port',
+  description: 'Primary cache cluster port',
+  is_sensitive: false,
 });
 
-// Export all environment secrets directly into process.env format
-const envMap = await client.exportSecrets('my-project', 'production', 'env');
+// Export all environment secrets in .env format
+const envFile = await client.exportSecrets(PROJECT_ID, ENV_ID, 'env');
 ```
+
+---
+
+## 🔌 Using SEM in Any Project (`sem.config.json` & REST API)
+
+For **Python, Go, Rust, Docker, or CI/CD**, define non-secret routing & keyspace metadata in a `sem.config.json` file in your project root and keep `SEM_API_KEY` in environment variables:
+
+```json
+{
+  "baseUrl": "https://dotenv.soundchan.ai",
+  "organization": "default",
+  "project": {
+    "slug": "mcphub",
+    "id": "optional-project-uuid"
+  },
+  "environment": {
+    "slug": "local",
+    "id": "optional-environment-uuid"
+  },
+  "keyspace": {
+    "prefix": "",
+    "required": ["DATABASE_URL", "REDIS_URL"]
+  }
+}
+```
+
+### Fetching All Secrets at Startup (Two-Step Auth + Remote Config)
+SEM v2 requires exchanging your API key (`sem_<id>_<secret>`) at `POST /api/v1/auth/login` for a short-lived ES256 JWT, then calling `GET /api/v1/remote/:projectSlug/:environmentSlug`:
+
+```python
+import os
+import httpx
+
+base = "http://localhost:3001"
+api_key = os.environ["SEM_API_KEY"]
+
+# 1. Exchange API key for JWT access_token
+token = httpx.post(
+    f"{base}/api/v1/auth/login",
+    json={"api_key": api_key},
+    timeout=5.0,
+).json()["data"]["access_token"]
+
+# 2. Fetch all decrypted secrets by project & environment slug
+secrets = httpx.get(
+    f"{base}/api/v1/remote/mcphub/local",
+    headers={"Authorization": f"Bearer {token}"},
+    timeout=5.0,
+).json()["data"]
+
+os.environ.update(secrets)
+```
+
+For full CRUD, bulk replace, export, rollback, and v1-to-v2 migration details, see **[docs/INTEGRATION_GUIDE.md](./docs/INTEGRATION_GUIDE.md)**.
 
 ---
 

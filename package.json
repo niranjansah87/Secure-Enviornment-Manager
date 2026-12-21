@@ -42,9 +42,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.6",
-    "turbo": "^2.11.10",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.12",
+    "turbo": "^2.11.17",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4"
   },
   "engines": {
     "node": ">=22.0.0",
@@ -53,8 +54,8 @@
   "packageManager": "pnpm@9.15.9",
   "pnpm": {
     "overrides": {
-      "postcss": "8.5.23",
-      "sharp": "0.35.5"
+      "postcss": "8.5.35",
+      "sharp": "0.35.6"
     },
     "onlyBuiltDependencies": [
       "@nestjs/core",
